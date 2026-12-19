@@ -1,0 +1,16 @@
+.vscode/
+.idea/
+
+# Build artifacts
+dist/
+coverage.out
+*.test
+
+# Runtime secrets — never commit populated env files
+.env
+**/*.env
+!**/*.env.example
+
+# Local MLflow fixtures
+*.db
+.venv/
