@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Traces.Search` (V3 `/api/3.0/mlflow/traces/search`) — filtered trace search
+  by typed location.
+
+### Removed
+
+- `Traces.List` (the legacy V2 list endpoint) and its `TraceListItem` and
+  `TraceListRequest` types.
+
 ## [0.4.1] - 2026-12-19
 
 ### Fixed
