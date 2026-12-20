@@ -1,0 +1,106 @@
+package mlflow
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestTracesGet(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/3.0/mlflow/traces/get" {
+			t.Errorf("path = %q", r.URL.Path)
+		}
+		if got := r.URL.Query().Get("trace_id"); got != "tr-1" {
+			t.Errorf("trace_id=%q", got)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"trace":{"trace_info":{"trace_id":"tr-1","experiment_id":"0"},"spans":[{"name":"s","span_id":"s1"}]}}`)
+	}))
+	defer srv.Close()
+
+	c, err := New(WithTrackingURI(srv.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tr, err := c.Traces.Get(context.Background(), "tr-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr.TraceInfo.TraceID != "tr-1" || len(tr.Spans) != 1 || tr.Spans[0].SpanID != "s1" {
+		t.Fatalf("trace = %+v", tr)
+	}
+}
+
+func TestTracesGetNotFound(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"trace":{"trace_info":{},"spans":[]}}`)
+	}))
+	defer srv.Close()
+
+	c, err := New(WithTrackingURI(srv.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := c.Traces.Get(context.Background(), "missing"); err == nil {
+		t.Fatal("expected not-found error")
+	}
+}
+
+func TestTracesList(t *testing.T) {
+	var gotIDs string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/2.0/mlflow/traces" {
+			t.Errorf("path = %q", r.URL.Path)
+		}
+		gotIDs = r.URL.Query().Get("experiment_ids")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"traces":[{"request_id":"r1","experiment_id":"0","timestamp_ms":1000}]}`)
+	}))
+	defer srv.Close()
+
+	c, err := New(WithTrackingURI(srv.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	items, err := c.Traces.List(context.Background(), TraceListRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotIDs != "0" {
+		t.Fatalf("experiment_ids = %q, want default 0", gotIDs)
+	}
+	if len(items) != 1 || items[0].RequestID != "r1" {
+		t.Fatalf("items = %+v", items)
+	}
+}
+
+func TestSpanValueString(t *testing.T) {
+	str := "hello"
+	i := int64(42)
+	d := 3.14
+	b := true
+
+	tests := []struct {
+		v    SpanValue
+		want string
+	}{
+		{SpanValue{StringValue: &str}, "hello"},
+		{SpanValue{IntValue: &i}, "42"},
+		{SpanValue{DoubleValue: &d}, "3.14"},
+		{SpanValue{BoolValue: &b}, "true"},
+		{SpanValue{ArrayValue: &SpanArrayValue{Values: []SpanValue{{StringValue: &str}, {IntValue: &i}}}}, "[hello, 42]"},
+		{SpanValue{}, ""},
+	}
+	for _, tt := range tests {
+		if got := tt.v.String(); got != tt.want {
+			t.Errorf("SpanValue.String() = %q, want %q", got, tt.want)
+		}
+	}
+}
