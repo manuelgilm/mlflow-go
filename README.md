@@ -52,7 +52,7 @@ func main() {
 | `Experiments` | `Search`, `List`, `IDByName` |
 | `Runs` | `Get`, `Raw`, `Search` |
 | `Registry` | `Model`, `ModelByAlias`, `ModelVersion`, `ModelVersions`, `SearchModels`, `CreateModel`, `CreateModelVersion`, `SetModelVersionTag`, `SetModelAlias` |
-| `Prompts` | `Register`, `Search`, `Load`, `ParsePromptRef` |
+| `Prompts` | `Register`, `Search`, `Load` |
 | `Traces` | `Get`, `Search`, `LinkPrompts` |
 
 ## Examples
@@ -107,9 +107,9 @@ resp, err := c.Traces.Search(ctx, &mlflow.TraceSearchRequest{
 
 ## Error handling
 
-Errors are typed: `mlflow.APIError`, with `mlflow.IsNotFound` and
-`mlflow.IsStatus` helpers. Every call takes a `context.Context` as its first
-argument.
+Errors are typed: `mlflow.APIError`, with `mlflow.IsNotFound`,
+`mlflow.IsStatus`, and `mlflow.IsResourceAlreadyExists` helpers. Every call
+takes a `context.Context` as its first argument.
 
 ## Development
 

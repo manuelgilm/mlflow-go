@@ -97,14 +97,15 @@ mlflow-go/
 ├── client.go                 # Client, New, service accessors, Ping
 ├── options.go                # functional options: URI, auth, HTTP client, headers
 ├── errors.go                 # *APIError, IsNotFound, IsStatus
-├── pagination.go             # page token + PageIter
+├── pagination.go             # pagination helper (collect)
 │
 ├── experiments.go            # c.Experiments
 ├── runs.go                   # c.Runs (incl. Raw)
 ├── registry.go               # c.Registry (models, versions, aliases)
+├── prompts.go                # c.Prompts (prompt registry)
 ├── traces.go                 # c.Traces (v3 get + search)
 │
-├── types.go                  # shared primitives: Tag, Param, Metric, timestamps
+├── types.go                  # shared primitives: Tag, Param, Metric
 ├── types_experiments.go
 ├── types_runs.go
 ├── types_registry.go
@@ -119,20 +120,26 @@ mlflow-go/
 ```go
 c, err := mlflow.New(
     mlflow.WithTrackingURI("http://localhost:5000"),
-    mlflow.WithBasicAuth(user, pass),   // tubectl
-    // or mlflow.WithBearerToken(token), // Databricks PAT for the MCP server
+    mlflow.WithBasicAuth(user, pass),
+    // or mlflow.WithBearerToken(token),
 )
 
 c.Ping(ctx)                                  // /health
-c.Experiments.List(ctx, mlflow.ExperimentListRequest{ViewType: "ACTIVE_ONLY"})
+c.Experiments.List(ctx, "ACTIVE_ONLY")
 c.Experiments.IDByName(ctx, name)
 c.Runs.Get(ctx, runID)
 c.Runs.Raw(ctx, runID)                       // json.RawMessage passthrough
 c.Runs.Search(ctx, mlflow.RunSearchRequest{...})
 c.Registry.Model(ctx, name)
 c.Registry.ModelByAlias(ctx, name, alias)
+c.Registry.ModelVersion(ctx, name, version)
 c.Registry.ModelVersions(ctx, mlflow.ModelVersionSearchRequest{Filter: ...})
-c.Prompts.Register(ctx, &mlflow.RegisterPromptRequest{Name, Template, Source, RunID})
+c.Registry.SearchModels(ctx, mlflow.SearchModelsRequest{Filter: ...})
+c.Registry.CreateModel(ctx, mlflow.CreateModelRequest{Name: ...})
+c.Registry.CreateModelVersion(ctx, &mlflow.CreateModelVersionRequest{...})
+c.Registry.SetModelVersionTag(ctx, name, version, key, value)
+c.Registry.SetModelAlias(ctx, name, alias, version)
+c.Prompts.Register(ctx, &mlflow.RegisterPromptRequest{Name: "...", Template: "..."})
 c.Prompts.Search(ctx)
 c.Prompts.Load(ctx, "name@alias")              // or "prompts:/name/version"
 c.Traces.Get(ctx, traceID)                     // /api/3.0 .../traces/get
