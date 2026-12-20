@@ -49,6 +49,13 @@ func IsNotFound(err error) bool {
 	return IsStatus(err, http.StatusNotFound)
 }
 
+// IsResourceAlreadyExists reports whether err is an *APIError with MLflow's
+// RESOURCE_ALREADY_EXISTS error code.
+func IsResourceAlreadyExists(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) && apiErr.Code == "RESOURCE_ALREADY_EXISTS"
+}
+
 // IsStatus reports whether err is an *APIError with the given HTTP status code.
 func IsStatus(err error, code int) bool {
 	var apiErr *APIError
