@@ -75,3 +75,16 @@ func TestIsNotFoundAndIsStatus(t *testing.T) {
 		t.Fatal("IsNotFound should be false for a plain error")
 	}
 }
+
+func TestIsResourceAlreadyExists(t *testing.T) {
+	already := &APIError{StatusCode: http.StatusBadRequest, Code: "RESOURCE_ALREADY_EXISTS"}
+	if !IsResourceAlreadyExists(already) {
+		t.Fatal("IsResourceAlreadyExists should be true")
+	}
+	if IsResourceAlreadyExists(&APIError{StatusCode: http.StatusBadRequest, Code: "OTHER"}) {
+		t.Fatal("IsResourceAlreadyExists should be false for other codes")
+	}
+	if IsResourceAlreadyExists(errors.New("plain")) {
+		t.Fatal("IsResourceAlreadyExists should be false for a plain error")
+	}
+}
