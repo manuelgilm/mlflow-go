@@ -17,6 +17,8 @@ type Client struct {
 	cfg         transport.Config
 	Experiments *Experiments
 	Runs        *Runs
+	Registry    *Registry
+	Traces      *Traces
 }
 
 // New constructs an MLflow Client from the given options.
@@ -39,6 +41,8 @@ func New(opts ...Option) (*Client, error) {
 	}
 	c.Experiments = &Experiments{c: c}
 	c.Runs = &Runs{c: c}
+	c.Registry = &Registry{c: c}
+	c.Traces = &Traces{c: c}
 	return c, nil
 }
 
