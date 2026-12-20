@@ -36,6 +36,44 @@ func TestTracesGet(t *testing.T) {
 	}
 }
 
+func TestTracesGetDecodesSpanStatusAndAttributes(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"trace":{"trace_info":{"trace_id":"tr-1"},"spans":[
+			{"name":"s","span_id":"c2k=","status":{"code":"STATUS_CODE_OK"},
+			 "attributes":[{"key":"k","value":{"string_value":"v"}},
+			               {"key":"n","value":{"int_value":7}}]}
+		]}}`)
+	}))
+	defer srv.Close()
+
+	c, err := New(WithTrackingURI(srv.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tr, err := c.Traces.Get(context.Background(), "tr-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tr.Spans) != 1 {
+		t.Fatalf("spans = %d, want 1", len(tr.Spans))
+	}
+	s := tr.Spans[0]
+	if s.Status == nil || s.Status.Code != "STATUS_CODE_OK" {
+		t.Fatalf("status = %+v, want STATUS_CODE_OK", s.Status)
+	}
+	if len(s.Attributes) != 2 {
+		t.Fatalf("attributes = %d, want 2", len(s.Attributes))
+	}
+	if got := s.Attributes[0].Value.String(); got != "v" {
+		t.Fatalf("string attr = %q, want v", got)
+	}
+	if got := s.Attributes[1].Value.String(); got != "7" {
+		t.Fatalf("int attr = %q, want 7", got)
+	}
+}
+
 func TestTracesGetNotFound(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
