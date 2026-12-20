@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-20
+
+### Fixed
+
+- `Traces.Get` span decoding: MLflow serializes span attribute values in
+  snake_case (`string_value`, `int_value`, …) and the span status code as its
+  enum name (`"STATUS_CODE_OK"`), not an integer. The `SpanValue` JSON tags and
+  `SpanStatus.Code` type now match the wire format.
+
 ## [0.5.0] - 2026-12-19
 
 ### Added
