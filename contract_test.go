@@ -168,3 +168,86 @@ func TestContractTraces(t *testing.T) {
 		t.Fatal("expected error for nonexistent trace")
 	}
 }
+
+func TestContractPrompts(t *testing.T) {
+	c := newClient(t)
+	ctx := context.Background()
+
+	// a valid model source, from the seeded run
+	expID, err := c.Experiments.IDByName(ctx, seedExperiment)
+	if err != nil || expID == "" {
+		t.Fatalf("IDByName: %v %q", err, expID)
+	}
+	runs, err := c.Runs.Search(ctx, mlflow.RunSearchRequest{
+		ExperimentIDs: []string{expID},
+		Filter:        `attributes.run_name = "` + seedRun + `"`,
+	})
+	if err != nil || len(runs.Runs) == 0 {
+		t.Fatalf("search seeded run: %v", err)
+	}
+	source := "runs:/" + runs.Runs[0].Info.RunID + "/model"
+	runID := runs.Runs[0].Info.RunID
+
+	const name = "mlflow-go-contract-prompt"
+	const template = "Respond as a {{style}} assistant."
+
+	pv, err := c.Prompts.Register(ctx, &mlflow.RegisterPromptRequest{
+		Name:     name,
+		Template: template,
+		Source:   source,
+		RunID:    runID,
+	})
+	if err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+
+	prompts, err := c.Prompts.Search(ctx)
+	if err != nil {
+		t.Fatalf("Search: %v", err)
+	}
+	if !hasPromptName(prompts, name) {
+		t.Fatalf("Search did not find %q: %+v", name, prompts)
+	}
+
+	if err = c.Registry.SetModelAlias(ctx, name, "prod", pv.Version); err != nil {
+		t.Fatalf("SetModelAlias: %v", err)
+	}
+	text, err := c.Prompts.Load(ctx, name+"@prod")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if text != template {
+		t.Fatalf("Load = %q, want %q", text, template)
+	}
+}
+
+func hasPromptName(prompts []mlflow.Prompt, name string) bool {
+	for _, p := range prompts {
+		if p.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+func TestContractLinkPrompts(t *testing.T) {
+	c := newClient(t)
+	ctx := context.Background()
+
+	expID, err := c.Experiments.IDByName(ctx, seedExperiment)
+	if err != nil || expID == "" {
+		t.Fatalf("IDByName: %v %q", err, expID)
+	}
+	items, err := c.Traces.List(ctx, mlflow.TraceListRequest{ExperimentIDs: []string{expID}})
+	if err != nil {
+		t.Fatalf("Traces.List: %v", err)
+	}
+	if len(items) == 0 {
+		t.Skip("no seeded trace to link against")
+	}
+
+	err = c.Traces.LinkPrompts(ctx, items[0].RequestID, []mlflow.PromptVersionRef{{Name: seedModel, Version: "1"}})
+	if err != nil {
+		t.Fatalf("LinkPrompts: %v", err)
+	}
+}

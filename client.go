@@ -19,6 +19,7 @@ type Client struct {
 	Runs        *Runs
 	Registry    *Registry
 	Traces      *Traces
+	Prompts     *Prompts
 }
 
 // New constructs an MLflow Client from the given options.
@@ -43,6 +44,7 @@ func New(opts ...Option) (*Client, error) {
 	c.Runs = &Runs{c: c}
 	c.Registry = &Registry{c: c}
 	c.Traces = &Traces{c: c}
+	c.Prompts = &Prompts{c: c}
 	return c, nil
 }
 
