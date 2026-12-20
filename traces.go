@@ -30,6 +30,16 @@ func (s *Traces) Get(ctx context.Context, traceID string) (*Trace, error) {
 	return &out.Trace, nil
 }
 
+// LinkPrompts associates prompt versions with a trace, so a consumer can
+// record "this run used prompt X".
+func (s *Traces) LinkPrompts(ctx context.Context, traceID string, versions []PromptVersionRef) error {
+	body := struct {
+		TraceID        string             `json:"trace_id"`
+		PromptVersions []PromptVersionRef `json:"prompt_versions"`
+	}{TraceID: traceID, PromptVersions: versions}
+	return s.c.do(ctx, http.MethodPost, "/api/2.0/mlflow/traces/link-prompts", nil, body, nil)
+}
+
 // List returns trace info records for the given experiment IDs, most recent
 // first, up to req.MaxResults. It uses the legacy V2 search API.
 func (s *Traces) List(ctx context.Context, req TraceListRequest) ([]TraceListItem, error) {

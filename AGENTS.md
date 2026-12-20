@@ -132,8 +132,12 @@ c.Runs.Search(ctx, mlflow.RunSearchRequest{...})
 c.Registry.Model(ctx, name)
 c.Registry.ModelByAlias(ctx, name, alias)
 c.Registry.ModelVersions(ctx, mlflow.ModelVersionSearchRequest{Filter: ...})
-c.Traces.Get(ctx, traceID)                   // /api/3.0 .../traces/get
+c.Prompts.Register(ctx, &mlflow.RegisterPromptRequest{Name, Template, Source, RunID})
+c.Prompts.Search(ctx)
+c.Prompts.Load(ctx, "name@alias")              // or "prompts:/name/version"
+c.Traces.Get(ctx, traceID)                     // /api/3.0 .../traces/get
 c.Traces.List(ctx, mlflow.TraceListRequest{ExperimentIDs: ...})
+c.Traces.LinkPrompts(ctx, traceID, versions)
 ```
 
 ## Interface contract
@@ -147,10 +151,16 @@ c.Traces.List(ctx, mlflow.TraceListRequest{ExperimentIDs: ...})
 | `/api/2.0/mlflow/runs/get` | GET | MCP | `?run_id=`, also raw passthrough |
 | `/api/2.0/mlflow/runs/search` | POST | MCP | `{experiment_ids, filter, order_by, max_results, page_token}` |
 | `/api/2.0/mlflow/registered-models/get` | GET | tubectl | `?name=` |
-| `/api/2.0/mlflow/registered-models/alias` | GET | tubectl | `?name=&alias=` |
+| `/api/2.0/mlflow/registered-models/search` | GET | prompt | `?filter=&max_results=&page_token=` |
+| `/api/2.0/mlflow/registered-models/create` | POST | prompt | `{name, tags, description}` |
+| `/api/2.0/mlflow/registered-models/alias` | GET/POST | tubectl/prompt | GET: `?name=&alias=`; POST: `{name, alias, version}` |
+| `/api/2.0/mlflow/model-versions/get` | GET | prompt | `?name=&version=` |
 | `/api/2.0/mlflow/model-versions/search` | GET | tubectl | `?filter=` (tag filter) |
+| `/api/2.0/mlflow/model-versions/create` | POST | prompt | `{name, source, run_id, tags}` |
+| `/api/2.0/mlflow/model-versions/set-tag` | POST | prompt | `{name, version, key, value}` |
 | `/api/3.0/mlflow/traces/get` | GET | tubectl | `?trace_id=&allow_partial=true` |
 | `/api/2.0/mlflow/traces` | GET | tubectl | `?experiment_ids=&max_results=&order_by=` |
+| `/api/2.0/mlflow/traces/link-prompts` | POST | prompt | `{trace_id, prompt_versions: [{name, version}]}` |
 
 ### Verified MLflow API facts (do not re-derive)
 
@@ -164,6 +174,11 @@ c.Traces.List(ctx, mlflow.TraceListRequest{ExperimentIDs: ...})
 - `max_results` defaults to 1000; pagination uses `page_token`/`next_page_token`.
 - Error bodies are `{"error_code": "...", "message": "..."}` — but not every
   endpoint returns JSON errors; handle plain-text bodies too.
+- A **prompt is a registered model**: the model carries `mlflow.prompt.is_prompt`
+  and each version carries `mlflow.prompt.text` (MLflow's own tag constants).
+- `model-versions/create` with a `runs:/...` source also requires `run_id`.
+- `link-prompts` `prompt_versions[].version` is a **string** on the wire (not an
+  int); `trace_id` is the trace's request id (`tr-...`).
 
 ## Milestones
 

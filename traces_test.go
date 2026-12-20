@@ -2,6 +2,7 @@ package mlflow
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -102,5 +103,29 @@ func TestSpanValueString(t *testing.T) {
 		if got := tt.v.String(); got != tt.want {
 			t.Errorf("SpanValue.String() = %q, want %q", got, tt.want)
 		}
+	}
+}
+
+func TestTracesLinkPrompts(t *testing.T) {
+	var gotBody struct {
+		TraceID        string             `json:"trace_id"`
+		PromptVersions []PromptVersionRef `json:"prompt_versions"`
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/2.0/mlflow/traces/link-prompts" {
+			t.Errorf("path = %q", r.URL.Path)
+		}
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	c, _ := New(WithTrackingURI(srv.URL))
+	err := c.Traces.LinkPrompts(context.Background(), "tr-1", []PromptVersionRef{{Name: "p", Version: "1"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotBody.TraceID != "tr-1" || len(gotBody.PromptVersions) != 1 || gotBody.PromptVersions[0].Version != "1" {
+		t.Fatalf("body = %+v", gotBody)
 	}
 }

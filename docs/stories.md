@@ -400,6 +400,93 @@ client against the actual MLflow it will talk to.
 
 ---
 
+# Epic E7 — Prompt registry
+
+**Goal**: make prompts a first-class, read **and** write concern. Today the
+library reads prompts (via `Registry` + `mlflow.prompt.*` tags) but cannot
+register, search, load by `prompts:/` URI, or link prompts to traces.
+**Exit criteria**: a consumer can register a prompt, search prompts, load one by
+`name@alias`, and link prompt versions to a trace — validated against a real
+MLflow 3.18.0 server in the contract suite.
+
+**Facts (verified against MLflow 3.18.0):** a prompt **is** a registered model
+tagged with MLflow's own constants (`mlflow/prompt/constants.py`):
+`mlflow.prompt.is_prompt`, `mlflow.prompt.text`,
+`mlflow.prompt.associatedRunIds`. The `prompts:/name/version` and
+`prompts:/name@alias` URIs resolve back to the registry — there is no separate
+prompt store in OSS MLflow. The only prompt-specific REST endpoint is
+`POST /mlflow/traces/link-prompts`.
+
+### MLF-23 · Registry write operations
+**Why**: `register_prompt` needs create-registered-model, create-model-version,
+set-model-version-tag and set-registered-model-alias. `Registry` is read-only
+today, so prompts can be fetched but not created.
+**Work**
+- `Registry.CreateModel(ctx, name, …)`, `Registry.CreateModelVersion(ctx, name, source, …)`,
+  `Registry.SetModelVersionTag(ctx, name, version, key, value)`,
+  `Registry.SetModelAlias(ctx, name, alias, version)`.
+- Endpoints: `POST …/registered-models/create`, `POST …/model-versions/create`,
+  `POST …/model-versions/set-tag`, `POST …/registered-models/set-alias`.
+- Verify exact request/response shapes against MLflow 3.18.0 (do not guess).
+**Acceptance**
+- [ ] Create model → create version → set `mlflow.prompt.*` tags → set alias,
+      each verified against a real server in the contract suite
+- [ ] Non-2xx map to `*APIError` (e.g. duplicate model name)
+**Size** M · **Labels** E7-Prompts · **Dep** MLF-13 · **Plan** AGENTS.md §Interface contract
+
+### MLF-24 · Registry read additions
+**Why**: `search_prompts` lists **registered models** (name, description, tags,
+creation time) filtered by `mlflow.prompt.is_prompt=true` — not versions — and
+`load_prompt("prompts:/name/1")` fetches a version by name+version. Both
+endpoints are missing.
+**Work**
+- `Registry.SearchModels(ctx, req)` → `POST …/registered-models/search`
+  (filter/max_results/order_by/page_token).
+- `Registry.ModelVersion(ctx, name, version)` → `GET …/model-versions/get`.
+- `RegisteredModel` gains the fields `search_prompts` exposes (description, tags).
+**Acceptance**
+- [ ] `SearchModels` with `tag.mlflow.prompt.is_prompt = "true"` returns the
+      seeded prompt; `ModelVersion("name", 1)` returns the seeded version
+**Size** S · **Labels** E7-Prompts · **Dep** MLF-13 · **Plan** AGENTS.md §Interface contract
+
+### MLF-25 · `Prompts` service
+**Why**: the client-side prompt API over the registry — the analog of
+`mlflow.register_prompt` / `search_prompts` / `load_prompt` — using MLflow's
+official tag constants.
+**Work**
+- `c.Prompts` accessor with `Register(ctx, name, template, …)`,
+  `Search(ctx, req)`, `Load(ctx, nameOrURI)`.
+- `Prompt` and `PromptVersion` types (template, response_format, tags).
+- Extend `SplitPromptRef`/add `PromptRef` to parse `prompts:/name@alias` and
+  `prompts:/name/version` in addition to `name@alias`.
+- Reuse the official tag keys (`mlflow.prompt.is_prompt`, `mlflow.prompt.text`,
+  `mlflow.prompt.associatedRunIds`) — extract them into constants.
+**Decisions**
+- **Content storage = the `mlflow.prompt.text` tag** (consistent with tubectl and
+  the existing `PromptText()`), **not** the `promptlab` model artifact that
+  `register_prompt` logs — artifact upload is out of scope for v0.x. Record this
+  so it's a conscious divergence from `mlflow.register_prompt`.
+**Acceptance**
+- [ ] Register a prompt, then `Search` finds it and `Load("name@alias")` returns
+      its text — end-to-end in the contract suite
+- [ ] `PromptText()` and `Load` agree on the same tag
+**Size** M · **Labels** E7-Prompts · **Dep** MLF-23, MLF-24 · **Plan** AGENTS.md §Decisions
+
+### MLF-26 · Trace ↔ prompt linking
+**Why**: `POST /mlflow/traces/link-prompts` associates prompt versions with a
+trace; without it a consumer cannot record "this run used prompt X".
+**Work**
+- `Traces.LinkPrompts(ctx, traceID string, versions []PromptVersionRef)`.
+- Wire body `{"trace_id": "...", "prompt_versions": [{"name": "...", "version": 1}]}`
+  (verify field names against 3.18.0).
+**Acceptance**
+- [ ] Linking a seeded prompt version to a seeded trace succeeds against a real
+      server (contract suite)
+- [ ] Invalid trace id maps to `IsNotFound`
+**Size** S · **Labels** E7-Prompts · **Dep** MLF-15 · **Plan** AGENTS.md §Interface contract
+
+---
+
 ## Deferred / Later
 
 - **`mlflowconfig`** — tracking-URI/env/profile resolution for the CLI. Deferred;
@@ -416,3 +503,4 @@ Move these cards to `Ready` (in dependency order):
 4. MLF-13 → MLF-14 → MLF-15 (E3, unblocks tubectl)
 5. MLF-16 → MLF-17, MLF-18 (E4)
 6. MLF-19 → MLF-20 (E5)
+7. MLF-22 (E6 contract), MLF-23 → MLF-24 → MLF-25 → MLF-26 (E7 prompts)
