@@ -1,12 +1,8 @@
 # mlflow-go
 
-A Go client library for the [MLflow](https://mlflow.org) tracking and model
-registry REST API.
-
-`mlflow-go` is a stdlib-only HTTP client with typed request/response models and
-error handling. It is shared by
-[`tubectl`](https://github.com/manuelgilm/tubectl) (CLI) and
-[`mlflow-mcp-go`](https://github.com/manuelgilm/mlflow-mcp-go) (MCP server).
+A Go client for the [MLflow](https://mlflow.org) tracking and model registry
+REST API. `mlflow-go` is stdlib-only, with typed request/response models and
+error handling — no framework or heavy dependencies.
 
 ## Install
 
@@ -17,24 +13,36 @@ go get github.com/manuelgilm/mlflow-go
 ## Quick start
 
 ```go
-c, err := mlflow.New(
-    mlflow.WithTrackingURI("http://localhost:5000"),
-    mlflow.WithBasicAuth("user", "pass"), // or mlflow.WithBearerToken
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/manuelgilm/mlflow-go"
 )
-if err != nil {
-    return err
-}
 
-if err := c.Ping(ctx); err != nil {
-    return err
-}
+func main() {
+	ctx := context.Background()
 
-exps, err := c.Experiments.List(ctx, "ACTIVE_ONLY")
-runs, err := c.Runs.Search(ctx, mlflow.RunSearchRequest{
-    ExperimentIDs: []string{"0"},
-    MaxResults:    50,
-})
-text, err := c.Prompts.Load(ctx, "my-prompt@prod")
+	c, err := mlflow.New(
+		mlflow.WithTrackingURI("http://localhost:5000"),
+		mlflow.WithBasicAuth("user", "pass"), // or mlflow.WithBearerToken(token)
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if err := c.Ping(ctx); err != nil {
+		log.Fatal(err)
+	}
+
+	experiments, err := c.Experiments.List(ctx, "ACTIVE_ONLY")
+	if err != nil {
+		log.Fatal(err)
+	}
+	_ = experiments
+}
 ```
 
 ## Services
@@ -46,6 +54,57 @@ text, err := c.Prompts.Load(ctx, "my-prompt@prod")
 | `Registry` | `Model`, `ModelByAlias`, `ModelVersion`, `ModelVersions`, `SearchModels`, `CreateModel`, `CreateModelVersion`, `SetModelVersionTag`, `SetModelAlias` |
 | `Prompts` | `Register`, `Search`, `Load`, `ParsePromptRef` |
 | `Traces` | `Get`, `List`, `LinkPrompts` |
+
+## Examples
+
+Each service in brief; the snippets assume `ctx` and `c` from the quick start.
+Full documentation is on
+[pkg.go.dev](https://pkg.go.dev/github.com/manuelgilm/mlflow-go).
+
+### Experiments
+
+```go
+experiments, err := c.Experiments.List(ctx, "ACTIVE_ONLY")
+id, err := c.Experiments.IDByName(ctx, "my-experiment")
+```
+
+### Runs
+
+```go
+run, err := c.Runs.Get(ctx, "run-id")
+runs, err := c.Runs.Search(ctx, mlflow.RunSearchRequest{
+	ExperimentIDs: []string{"0"},
+	MaxResults:    50,
+})
+```
+
+### Registry
+
+```go
+model, err := c.Registry.Model(ctx, "my-model")
+version, err := c.Registry.ModelByAlias(ctx, "my-model", "production")
+```
+
+### Prompts
+
+```go
+_, err := c.Prompts.Register(ctx, &mlflow.RegisterPromptRequest{
+	Name:     "my-prompt",
+	Template: "Summarize: {{text}}",
+	Source:   "runs:/<run-id>/model",
+	RunID:    "<run-id>",
+})
+text, err := c.Prompts.Load(ctx, "my-prompt@production")
+```
+
+### Traces
+
+```go
+trace, err := c.Traces.Get(ctx, "tr-...")
+items, err := c.Traces.List(ctx, mlflow.TraceListRequest{ExperimentIDs: []string{"0"}})
+```
+
+## Error handling
 
 Errors are typed: `mlflow.APIError`, with `mlflow.IsNotFound` and
 `mlflow.IsStatus` helpers. Every call takes a `context.Context` as its first
