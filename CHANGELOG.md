@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `Prompts.Register` now sets `mlflow.prompt.is_prompt`, `_mlflow_prompt_type`
+  (`text`/`chat`) and `mlflow.prompt.text` on the version, uses the `dummy-source`
+  placeholder (no run or artifact required), and rejects registering a prompt
+  under an existing non-prompt model.
+
 ## [0.3.0] - 2026-12-19
 
 ### Documentation

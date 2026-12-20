@@ -174,9 +174,11 @@ c.Traces.LinkPrompts(ctx, traceID, versions)
 - `max_results` defaults to 1000; pagination uses `page_token`/`next_page_token`.
 - Error bodies are `{"error_code": "...", "message": "..."}` — but not every
   endpoint returns JSON errors; handle plain-text bodies too.
-- A **prompt is a registered model**: the model carries `mlflow.prompt.is_prompt`
-  and each version carries `mlflow.prompt.text` (MLflow's own tag constants).
-- `model-versions/create` with a `runs:/...` source also requires `run_id`.
+- A **prompt is a registered model**: the model carries `mlflow.prompt.is_prompt`;
+  each version carries `mlflow.prompt.is_prompt`, `_mlflow_prompt_type`
+  (`text`/`chat`) and `mlflow.prompt.text` (MLflow's own tag constants).
+- Prompt versions use source `dummy-source` — the only value
+  `_validate_prompt_source` accepts; no run or artifact is needed.
 - `link-prompts` `prompt_versions[].version` is a **string** on the wire (not an
   int); `trace_id` is the trace's request id (`tr-...`).
 
