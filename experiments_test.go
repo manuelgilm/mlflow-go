@@ -50,6 +50,9 @@ func TestExperimentsList(t *testing.T) {
 		if got := r.URL.Query().Get("view_type"); got != "ACTIVE_ONLY" {
 			t.Errorf("view_type = %q", got)
 		}
+		if got := r.URL.Query().Get("max_results"); got != "1000" {
+			t.Errorf("max_results = %q, want 1000", got)
+		}
 		page++
 		w.Header().Set("Content-Type", "application/json")
 		if page == 1 {
