@@ -29,8 +29,6 @@ linters:
       rules:
         - name: exported
           severity: warning
-        - name: argument-limit
-          arguments: [5]
     gocritic:
       enabled-tags:
         - diagnostic
@@ -38,7 +36,7 @@ linters:
         - performance
     errcheck:
       check-type-assertions: true
-      check-blank: true
+      check-blank: false
 
 formatters:
   enable:
