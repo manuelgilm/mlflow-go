@@ -91,8 +91,6 @@ version, err := c.Registry.ModelByAlias(ctx, "my-model", "production")
 _, err := c.Prompts.Register(ctx, &mlflow.RegisterPromptRequest{
 	Name:     "my-prompt",
 	Template: "Summarize: {{text}}",
-	Source:   "runs:/<run-id>/model",
-	RunID:    "<run-id>",
 })
 text, err := c.Prompts.Load(ctx, "my-prompt@production")
 ```

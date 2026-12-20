@@ -10,6 +10,22 @@ import (
 const (
 	promptIsPromptTag = "mlflow.prompt.is_prompt"
 	promptTextTag     = "mlflow.prompt.text"
+	promptTypeTag     = "_mlflow_prompt_type"
+)
+
+// promptSourcePlaceholder is the source value prompt versions use. The MLflow
+// server requires a source on model-versions/create, but prompt content lives
+// in tags, not artifacts, so it accepts only this placeholder (see
+// _validate_prompt_source in mlflow/server/handlers.py).
+const promptSourcePlaceholder = "dummy-source"
+
+// PromptType is the type of a prompt.
+type PromptType string
+
+// The prompt types MLflow recognizes.
+const (
+	PromptTypeText PromptType = "text"
+	PromptTypeChat PromptType = "chat"
 )
 
 // Prompts provides access to the MLflow prompt registry.
@@ -17,7 +33,7 @@ const (
 // A prompt is a registered model tagged mlflow.prompt.is_prompt whose model
 // version carries the prompt text in the mlflow.prompt.text tag. This matches
 // MLflow's own prompt model (the content lives in the tag, not a model
-// artifact, so artifact upload is not required).
+// artifact, so no artifact upload is required).
 type Prompts struct {
 	c *Client
 }
@@ -47,32 +63,45 @@ type PromptVersionRef struct {
 // RegisterPromptRequest describes a prompt registration.
 type RegisterPromptRequest struct {
 	Name        string
-	Template    string
-	Source      string // model URI for the version (e.g. runs:/<run_id>/model)
-	RunID       string // required when Source is a runs:/... URI
+	Template    string     // the prompt text (text type) or JSON-encoded messages (chat type)
+	Type        PromptType // text (default) or chat
 	Description string
 	Tags        []Tag
 }
 
 // Register creates a prompt, or a new version of an existing prompt. The
-// registered model is tagged mlflow.prompt.is_prompt and the new version is
-// tagged mlflow.prompt.text with the template.
+// registered model is tagged mlflow.prompt.is_prompt; the new version carries
+// mlflow.prompt.is_prompt, _mlflow_prompt_type and mlflow.prompt.text tags.
 func (s *Prompts) Register(ctx context.Context, req *RegisterPromptRequest) (*PromptVersion, error) {
-	_, err := s.c.Registry.CreateModel(ctx, CreateModelRequest{
+	// Ensure the registered model exists and is tagged as a prompt.
+	if _, err := s.c.Registry.CreateModel(ctx, CreateModelRequest{
 		Name:        req.Name,
 		Description: req.Description,
 		Tags:        withTag(req.Tags, promptIsPromptTag, "true"),
-	})
-	if err != nil && !IsResourceAlreadyExists(err) {
-		return nil, err
+	}); err != nil {
+		if !IsResourceAlreadyExists(err) {
+			return nil, err
+		}
+		// The model already exists: it must already be a prompt.
+		m, err := s.c.Registry.Model(ctx, req.Name)
+		if err != nil {
+			return nil, fmt.Errorf("mlflow: check model %q: %w", req.Name, err)
+		}
+		if !modelIsPrompt(m) {
+			return nil, fmt.Errorf("mlflow: model %q exists and is not a prompt", req.Name)
+		}
+	}
+
+	promptType := req.Type
+	if promptType == "" {
+		promptType = PromptTypeText
 	}
 
 	mv, err := s.c.Registry.CreateModelVersion(ctx, &CreateModelVersionRequest{
 		Name:        req.Name,
-		Source:      req.Source,
-		RunID:       req.RunID,
+		Source:      promptSourcePlaceholder,
 		Description: req.Description,
-		Tags:        withTag(req.Tags, promptTextTag, req.Template),
+		Tags:        promptVersionTags(req.Tags, promptType, req.Template),
 	})
 	if err != nil {
 		return nil, err
@@ -139,6 +168,22 @@ func ParsePromptRef(ref string) (name, alias, version string) {
 		return ref[:i], "", ref[i+1:]
 	}
 	return ref, "", ""
+}
+
+func modelIsPrompt(m *RegisteredModel) bool {
+	for _, t := range m.Tags {
+		if t.Key == promptIsPromptTag && t.Value == "true" {
+			return true
+		}
+	}
+	return false
+}
+
+func promptVersionTags(tags []Tag, promptType PromptType, template string) []Tag {
+	out := withTag(tags, promptIsPromptTag, "true")
+	out = withTag(out, promptTypeTag, string(promptType))
+	out = withTag(out, promptTextTag, template)
+	return out
 }
 
 func withTag(tags []Tag, key, value string) []Tag {

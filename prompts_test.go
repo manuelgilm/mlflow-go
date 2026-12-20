@@ -58,7 +58,6 @@ func TestPromptsRegister(t *testing.T) {
 	pv, err := c.Prompts.Register(context.Background(), &RegisterPromptRequest{
 		Name:     "p",
 		Template: "Hello {{name}}",
-		Source:   "runs:/abc/model",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -70,8 +69,43 @@ func TestPromptsRegister(t *testing.T) {
 	if !containsTag(modelBody.Tags, promptIsPromptTag, "true") {
 		t.Fatalf("model tags = %v, want is_prompt", modelBody.Tags)
 	}
+	if versionBody.Source != "dummy-source" {
+		t.Fatalf("version source = %q, want dummy-source", versionBody.Source)
+	}
+	if !containsTag(versionBody.Tags, promptIsPromptTag, "true") {
+		t.Fatalf("version tags = %v, want is_prompt", versionBody.Tags)
+	}
+	if !containsTag(versionBody.Tags, promptTypeTag, "text") {
+		t.Fatalf("version tags = %v, want prompt type text", versionBody.Tags)
+	}
 	if !containsTag(versionBody.Tags, promptTextTag, "Hello {{name}}") {
 		t.Fatalf("version tags = %v, want prompt text", versionBody.Tags)
+	}
+}
+
+func TestPromptsRegisterExistingNonPromptModel(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/2.0/mlflow/registered-models/create":
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `{"error_code":"RESOURCE_ALREADY_EXISTS","message":"already exists"}`)
+		case "/api/2.0/mlflow/registered-models/get":
+			// a model that is NOT a prompt (no is_prompt tag)
+			_, _ = io.WriteString(w, `{"registered_model":{"name":"p","tags":[{"key":"other","value":"v"}]}}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	c, err := New(WithTrackingURI(srv.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := c.Prompts.Register(context.Background(), &RegisterPromptRequest{Name: "p", Template: "x"}); err == nil {
+		t.Fatal("expected error for existing non-prompt model")
 	}
 }
 

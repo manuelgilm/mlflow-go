@@ -492,6 +492,10 @@ trace; without it a consumer cannot record "this run used prompt X".
 - **`mlflowconfig`** — tracking-URI/env/profile resolution for the CLI. Deferred;
   tubectl keeps its credentials handling. Reactivate if a third consumer needs it
   or tubectl wants it factored out.
+- **`Traces.Search` (v3)** — `POST /api/3.0/mlflow/traces/search` (filtered trace
+  search). Not needed while trace listing uses the v2 `List`; add when
+  implementing automatic prompt-to-trace linking (locating a trace via
+  `mlflow.gateway.caller` metadata).
 
 ## Suggested first sprint
 
