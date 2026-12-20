@@ -199,6 +199,20 @@ golangci-lint run     # config in .golangci.yml
 Unit tests must never need a live MLflow server. Anything requiring one goes
 behind an env var (e.g. `MLFLOW_TRACKING_URI`) and is skipped otherwise.
 
+Contract tests (`contract_test.go`) validate the client against a real MLflow
+server. They skip unless `MLFLOW_TRACKING_URI` is set and expect the server to
+be seeded by `scripts/seed_mlflow.py`:
+
+```bash
+# one-off local server (any MLflow 3.x install works)
+mlflow server --backend-store-uri sqlite:///mlflow.db --port 5000 &
+python scripts/seed_mlflow.py                        # MLFLOW_TRACKING_URI defaults to localhost:5000
+MLFLOW_TRACKING_URI=http://localhost:5000 go test . -run TestContract
+```
+
+The `contract` job in `ci.yml` runs this automatically against a pinned
+`ghcr.io/mlflow/mlflow:v3.18.0` Docker image.
+
 ## Repo hygiene
 
 - Never commit compiled binaries, `*.db`, `.venv/`, or local configs.

@@ -14,3 +14,5 @@ coverage.out
 # Local MLflow fixtures
 *.db
 .venv/
+mlartifacts/
+mlruns/

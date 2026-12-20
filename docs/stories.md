@@ -372,6 +372,32 @@ not needed by either consumer today.
 - [ ] Deferred — no acceptance criteria until reactivated
 **Size** S · **Labels** E5-Release, later · **Plan** AGENTS.md §Open questions
 
+### MLF-22 · Contract tests against a real MLflow server
+**Why**: the unit suite runs against `httptest` fixtures, so a field-name or
+endpoint-shape mistake only surfaces against a real server. This proves the
+client against the actual MLflow it will talk to.
+**Work**
+- `contract_test.go` (root, `package mlflow_test`): skips unless
+  `MLFLOW_TRACKING_URI` is set; asserts the seeded data (experiments, runs,
+  registry, traces) and error mapping (`IsNotFound`).
+- `scripts/seed_mlflow.py`: seeds an experiment, a run (metrics/params/tags), a
+  registered model + version (with `mlflow.prompt.text` tag and a `prod` alias),
+  and a best-effort trace.
+- `ci.yml`: add a `contract` job that starts `ghcr.io/mlflow/mlflow:v3.18.0`
+  (pinned), waits for `/health`, installs `mlflow==3.18.0`, seeds, then runs the
+  contract tests.
+- `AGENTS.md` §Dev loop: document the local run.
+**Decisions**
+- Pin MLflow **3.18.0** (matches the version installed locally); do not use
+  `:latest` so CI and local dev agree and the seed client matches the server.
+- `List` (GET `experiments/search`) must send `max_results` — MLflow 3.18
+  rejects a missing/zero value (surfaced by this test).
+**Acceptance**
+- [ ] Contract tests pass against a real MLflow 3.18.0 server
+- [ ] `go test ./...` still skips them without `MLFLOW_TRACKING_URI`
+- [ ] The `contract` job in CI is green
+**Size** M · **Labels** E6-Contract · **Dep** MLF-13, MLF-15 · **Plan** AGENTS.md §Dev loop
+
 ---
 
 ## Deferred / Later

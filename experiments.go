@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strconv"
 )
 
 // Experiments provides access to the experiment endpoints.
@@ -25,7 +26,9 @@ func (s *Experiments) Search(ctx context.Context, req ExperimentSearchRequest) (
 // "ACTIVE_ONLY"), following page tokens until exhausted.
 func (s *Experiments) List(ctx context.Context, viewType string) ([]Experiment, error) {
 	return collect(ctx, func(ctx context.Context, token string) ([]Experiment, string, error) {
-		q := url.Values{"view_type": {viewType}}
+		q := url.Values{}
+		q.Set("view_type", viewType)
+		q.Set("max_results", strconv.Itoa(maxPageSize))
 		if token != "" {
 			q.Set("page_token", token)
 		}
