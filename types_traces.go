@@ -55,11 +55,11 @@ type Attribute struct {
 
 // SpanValue is a span attribute value; exactly one field is set.
 type SpanValue struct {
-	StringValue *string         `json:"stringValue"`
-	IntValue    *int64          `json:"intValue"`
-	DoubleValue *float64        `json:"doubleValue"`
-	BoolValue   *bool           `json:"boolValue"`
-	ArrayValue  *SpanArrayValue `json:"arrayValue"`
+	StringValue *string         `json:"string_value"`
+	IntValue    *int64          `json:"int_value"`
+	DoubleValue *float64        `json:"double_value"`
+	BoolValue   *bool           `json:"bool_value"`
+	ArrayValue  *SpanArrayValue `json:"array_value"`
 }
 
 // SpanArrayValue is a list-valued span attribute.
@@ -67,9 +67,10 @@ type SpanArrayValue struct {
 	Values []SpanValue `json:"values"`
 }
 
-// SpanStatus is the status of a span.
+// SpanStatus is the status of a span. MLflow serializes the OTel span status
+// code as its enum name (e.g. "STATUS_CODE_OK"), not an integer.
 type SpanStatus struct {
-	Code    int32  `json:"code"`
+	Code    string `json:"code"`
 	Message string `json:"message"`
 }
 
