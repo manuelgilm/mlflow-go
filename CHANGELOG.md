@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
+### Documentation
+
+- Rewrote the README as a general-purpose guide with a compilable quick start
+  and per-service examples.
+- Added a release checklist to `AGENTS.md`.
+
+## [0.2.0] - 2026-12-19
+
 ### Added
 
 - Model registry write operations: `CreateModel`, `CreateModelVersion`,
@@ -14,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Model registry read additions: `SearchModels`, `ModelVersion`.
 - Prompts service: `Register`, `Search`, `Load`, `ParsePromptRef`.
 - Trace-prompt linking: `Traces.LinkPrompts`.
+- `IsResourceAlreadyExists` error helper.
 
 ## [0.1.0] - 2026-12-19
 
@@ -29,5 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Traces: `Get` (V3) and `List` (V2).
 - `mlflowtest` fake server for consumer tests.
 
-[Unreleased]: https://github.com/manuelgilm/mlflow-go/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/manuelgilm/mlflow-go/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/manuelgilm/mlflow-go/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/manuelgilm/mlflow-go/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/manuelgilm/mlflow-go/releases/tag/v0.1.0
