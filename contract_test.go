@@ -158,9 +158,20 @@ func TestContractTraces(t *testing.T) {
 	c := newClient(t)
 	ctx := context.Background()
 
-	// The list endpoint must decode, regardless of whether a trace was seeded.
-	if _, err := c.Traces.List(ctx, mlflow.TraceListRequest{}); err != nil {
-		t.Fatalf("Traces.List: %v", err)
+	// The V3 search must find the seeded trace by experiment location.
+	expID, err := c.Experiments.IDByName(ctx, seedExperiment)
+	if err != nil || expID == "" {
+		t.Fatalf("IDByName: %v %q", err, expID)
+	}
+	resp, err := c.Traces.Search(ctx, &mlflow.TraceSearchRequest{
+		Locations:  []mlflow.TraceLocation{{Type: "MLFLOW_EXPERIMENT", MlflowExperiment: mlflow.TraceLocationExperiment{ExperimentID: expID}}},
+		MaxResults: 10,
+	})
+	if err != nil {
+		t.Fatalf("Traces.Search: %v", err)
+	}
+	if len(resp.Traces) == 0 {
+		t.Fatal("expected at least one trace")
 	}
 
 	// A bogus trace id must map to an error, not a panic or empty result.
@@ -221,15 +232,18 @@ func TestContractLinkPrompts(t *testing.T) {
 	if err != nil || expID == "" {
 		t.Fatalf("IDByName: %v %q", err, expID)
 	}
-	items, err := c.Traces.List(ctx, mlflow.TraceListRequest{ExperimentIDs: []string{expID}})
+	resp, err := c.Traces.Search(ctx, &mlflow.TraceSearchRequest{
+		Locations:  []mlflow.TraceLocation{{Type: "MLFLOW_EXPERIMENT", MlflowExperiment: mlflow.TraceLocationExperiment{ExperimentID: expID}}},
+		MaxResults: 10,
+	})
 	if err != nil {
-		t.Fatalf("Traces.List: %v", err)
+		t.Fatalf("Traces.Search: %v", err)
 	}
-	if len(items) == 0 {
+	if len(resp.Traces) == 0 {
 		t.Skip("no seeded trace to link against")
 	}
 
-	err = c.Traces.LinkPrompts(ctx, items[0].RequestID, []mlflow.PromptVersionRef{{Name: seedModel, Version: "1"}})
+	err = c.Traces.LinkPrompts(ctx, resp.Traces[0].TraceID, []mlflow.PromptVersionRef{{Name: seedModel, Version: "1"}})
 	if err != nil {
 		t.Fatalf("LinkPrompts: %v", err)
 	}

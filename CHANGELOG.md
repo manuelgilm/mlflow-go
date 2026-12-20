@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-19
+
+### Added
+
+- `Traces.Search` (V3 `/api/3.0/mlflow/traces/search`) — filtered trace search
+  by typed location.
+
+### Removed
+
+- `Traces.List` (the legacy V2 list endpoint) and its `TraceListItem` and
+  `TraceListRequest` types.
+
 ## [0.4.1] - 2026-12-19
 
 ### Fixed
@@ -55,7 +67,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Traces: `Get` (V3) and `List` (V2).
 - `mlflowtest` fake server for consumer tests.
 
-[Unreleased]: https://github.com/manuelgilm/mlflow-go/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/manuelgilm/mlflow-go/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/manuelgilm/mlflow-go/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/manuelgilm/mlflow-go/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/manuelgilm/mlflow-go/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/manuelgilm/mlflow-go/compare/v0.2.0...v0.3.0
