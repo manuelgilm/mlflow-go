@@ -90,7 +90,7 @@ func defaultHandlers() map[string]http.HandlerFunc {
 		"/api/3.0/mlflow/traces/get": func(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, `{"trace":{"trace_info":{"trace_id":"tr-1"},"spans":[]}}`)
 		},
-		"/api/2.0/mlflow/traces": func(w http.ResponseWriter, r *http.Request) {
+		"/api/3.0/mlflow/traces/search": func(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, `{"traces":[]}`)
 		},
 	}

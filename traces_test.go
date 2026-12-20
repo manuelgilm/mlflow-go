@@ -53,15 +53,15 @@ func TestTracesGetNotFound(t *testing.T) {
 	}
 }
 
-func TestTracesList(t *testing.T) {
-	var gotIDs string
+func TestTracesSearch(t *testing.T) {
+	var gotBody TraceSearchRequest
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/2.0/mlflow/traces" {
+		if r.URL.Path != "/api/3.0/mlflow/traces/search" {
 			t.Errorf("path = %q", r.URL.Path)
 		}
-		gotIDs = r.URL.Query().Get("experiment_ids")
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"traces":[{"request_id":"r1","experiment_id":"0","timestamp_ms":1000}]}`)
+		_, _ = io.WriteString(w, `{"traces":[{"trace_id":"tr-1"}],"next_page_token":"tok"}`)
 	}))
 	defer srv.Close()
 
@@ -70,15 +70,18 @@ func TestTracesList(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	items, err := c.Traces.List(context.Background(), TraceListRequest{})
+	resp, err := c.Traces.Search(context.Background(), &TraceSearchRequest{
+		Locations:  []TraceLocation{{Type: "MLFLOW_EXPERIMENT", MlflowExperiment: TraceLocationExperiment{ExperimentID: "0"}}},
+		MaxResults: 10,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if gotIDs != "0" {
-		t.Fatalf("experiment_ids = %q, want default 0", gotIDs)
+	if len(gotBody.Locations) != 1 || gotBody.Locations[0].MlflowExperiment.ExperimentID != "0" {
+		t.Fatalf("body = %+v", gotBody)
 	}
-	if len(items) != 1 || items[0].RequestID != "r1" {
-		t.Fatalf("items = %+v", items)
+	if len(resp.Traces) != 1 || resp.Traces[0].TraceID != "tr-1" || resp.NextPageToken != "tok" {
+		t.Fatalf("resp = %+v", resp)
 	}
 }
 

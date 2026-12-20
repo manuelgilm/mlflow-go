@@ -94,19 +94,17 @@ func (v SpanValue) String() string {
 	return ""
 }
 
-// TraceListItem is the legacy V2 trace info returned by the search traces API.
-type TraceListItem struct {
-	RequestID       string `json:"request_id"`
-	ExperimentID    string `json:"experiment_id"`
-	TimestampMS     int64  `json:"timestamp_ms"`
-	ExecutionTimeMS int64  `json:"execution_time_ms"`
-	Status          string `json:"status"`
-	RequestMetadata []Tag  `json:"request_metadata"`
-	Tags            []Tag  `json:"tags"`
+// TraceSearchRequest describes a V3 traces/search query.
+type TraceSearchRequest struct {
+	Locations  []TraceLocation `json:"locations"`
+	Filter     string          `json:"filter,omitempty"`
+	MaxResults int             `json:"max_results,omitempty"`
+	OrderBy    []string        `json:"order_by,omitempty"`
+	PageToken  string          `json:"page_token,omitempty"`
 }
 
-// TraceListRequest describes a traces list query.
-type TraceListRequest struct {
-	ExperimentIDs []string
-	MaxResults    int
+// TraceSearchResponse is a single page of trace infos.
+type TraceSearchResponse struct {
+	Traces        []TraceInfo `json:"traces"`
+	NextPageToken string      `json:"next_page_token"`
 }
