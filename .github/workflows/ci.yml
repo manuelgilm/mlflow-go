@@ -17,3 +17,47 @@ jobs:
       - run: go vet ./...
       - run: test -z "$(gofmt -l .)"
       - run: go test ./... -race
+
+  contract:
+    name: Contract (real MLflow)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start MLflow server
+        run: |
+          docker run -d --name mlflow -p 5000:5000 \
+            ghcr.io/mlflow/mlflow:v3.18.0 \
+            mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow.db
+
+      - name: Wait for MLflow
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:5000/health >/dev/null; then
+              echo "MLflow is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MLflow failed to start" >&2
+          docker logs mlflow
+          exit 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install mlflow client
+        run: pip install mlflow==3.18.0
+
+      - name: Seed data
+        run: python scripts/seed_mlflow.py --tracking-uri http://localhost:5000
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run contract tests
+        env:
+          MLFLOW_TRACKING_URI: http://localhost:5000
+        run: go test . -run TestContract -v
