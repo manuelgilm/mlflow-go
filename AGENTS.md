@@ -235,6 +235,16 @@ The `contract` job in `ci.yml` runs this automatically against a pinned
 - `CHANGELOG.md` follows conventional commits.
 - License: MIT.
 
+## Releasing
+
+1. **Bump `VERSION` and update `CHANGELOG.md`** in a PR to `dev`: move the
+   `[Unreleased]` entries under a new `[vX.Y.Z]` heading and add a comparison
+   link.
+2. Merge the `dev → main` PR. `release.yml` tags `v<VERSION>`, pushes it, and
+   creates the GitHub release; `pkg.go.dev` indexes the tag automatically.
+3. **Immediately after the release, bump `VERSION` again** (the next version) so
+   the following `dev → main` PR does not no-op on an already-existing tag.
+
 ## Decisions (settled)
 
 - **`name@alias` parsing and `PromptText()` live in the library** (both consumers
