@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strconv"
 )
 
 // Traces provides access to the trace endpoints.
@@ -40,33 +39,12 @@ func (s *Traces) LinkPrompts(ctx context.Context, traceID string, versions []Pro
 	return s.c.do(ctx, http.MethodPost, "/api/2.0/mlflow/traces/link-prompts", nil, body, nil)
 }
 
-// List returns trace info records for the given experiment IDs, most recent
-// first, up to req.MaxResults. It uses the legacy V2 search API.
-func (s *Traces) List(ctx context.Context, req TraceListRequest) ([]TraceListItem, error) {
-	ids := req.ExperimentIDs
-	if len(ids) == 0 {
-		ids = []string{"0"}
-	}
-	maxResults := req.MaxResults
-	if maxResults <= 0 {
-		maxResults = 20
-	}
-	if maxResults > 500 {
-		maxResults = 500
-	}
-
-	q := url.Values{}
-	for _, id := range ids {
-		q.Add("experiment_ids", id)
-	}
-	q.Set("max_results", strconv.Itoa(maxResults))
-	q.Add("order_by", "timestamp_ms DESC")
-
-	var out struct {
-		Traces []TraceListItem `json:"traces"`
-	}
-	if err := s.c.do(ctx, http.MethodGet, "/api/2.0/mlflow/traces", q, nil, &out); err != nil {
+// Search searches traces using the V3 API. It takes a typed trace location
+// (e.g. an experiment) and an optional filter, returning a single page.
+func (s *Traces) Search(ctx context.Context, req *TraceSearchRequest) (*TraceSearchResponse, error) {
+	var out TraceSearchResponse
+	if err := s.c.do(ctx, http.MethodPost, "/api/3.0/mlflow/traces/search", nil, req, &out); err != nil {
 		return nil, err
 	}
-	return out.Traces, nil
+	return &out, nil
 }

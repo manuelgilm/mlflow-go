@@ -53,7 +53,7 @@ func main() {
 | `Runs` | `Get`, `Raw`, `Search` |
 | `Registry` | `Model`, `ModelByAlias`, `ModelVersion`, `ModelVersions`, `SearchModels`, `CreateModel`, `CreateModelVersion`, `SetModelVersionTag`, `SetModelAlias` |
 | `Prompts` | `Register`, `Search`, `Load`, `ParsePromptRef` |
-| `Traces` | `Get`, `List`, `LinkPrompts` |
+| `Traces` | `Get`, `Search`, `LinkPrompts` |
 
 ## Examples
 
@@ -99,7 +99,10 @@ text, err := c.Prompts.Load(ctx, "my-prompt@production")
 
 ```go
 trace, err := c.Traces.Get(ctx, "tr-...")
-items, err := c.Traces.List(ctx, mlflow.TraceListRequest{ExperimentIDs: []string{"0"}})
+resp, err := c.Traces.Search(ctx, &mlflow.TraceSearchRequest{
+	Locations:  []mlflow.TraceLocation{{Type: "MLFLOW_EXPERIMENT", MlflowExperiment: mlflow.TraceLocationExperiment{ExperimentID: "0"}}},
+	MaxResults: 50,
+})
 ```
 
 ## Error handling

@@ -102,7 +102,7 @@ mlflow-go/
 ├── experiments.go            # c.Experiments
 ├── runs.go                   # c.Runs (incl. Raw)
 ├── registry.go               # c.Registry (models, versions, aliases)
-├── traces.go                 # c.Traces (v2 list + v3 get)
+├── traces.go                 # c.Traces (v3 get + search)
 │
 ├── types.go                  # shared primitives: Tag, Param, Metric, timestamps
 ├── types_experiments.go
@@ -136,7 +136,7 @@ c.Prompts.Register(ctx, &mlflow.RegisterPromptRequest{Name, Template, Source, Ru
 c.Prompts.Search(ctx)
 c.Prompts.Load(ctx, "name@alias")              // or "prompts:/name/version"
 c.Traces.Get(ctx, traceID)                     // /api/3.0 .../traces/get
-c.Traces.List(ctx, mlflow.TraceListRequest{ExperimentIDs: ...})
+c.Traces.Search(ctx, &mlflow.TraceSearchRequest{Locations: ...})
 c.Traces.LinkPrompts(ctx, traceID, versions)
 ```
 
@@ -159,7 +159,7 @@ c.Traces.LinkPrompts(ctx, traceID, versions)
 | `/api/2.0/mlflow/model-versions/create` | POST | prompt | `{name, source, run_id, tags}` |
 | `/api/2.0/mlflow/model-versions/set-tag` | POST | prompt | `{name, version, key, value}` |
 | `/api/3.0/mlflow/traces/get` | GET | tubectl | `?trace_id=&allow_partial=true` |
-| `/api/2.0/mlflow/traces` | GET | tubectl | `?experiment_ids=&max_results=&order_by=` |
+| `/api/3.0/mlflow/traces/search` | POST | tubectl | `{locations, filter, max_results, order_by, page_token}` |
 | `/api/2.0/mlflow/traces/link-prompts` | POST | prompt | `{trace_id, prompt_versions: [{name, version}]}` |
 
 ### Verified MLflow API facts (do not re-derive)
@@ -167,7 +167,11 @@ c.Traces.LinkPrompts(ctx, traceID, versions)
 - `experiments/search` is POST with a JSON body; MLflow also accepts GET with a
   `view_type` query param (tubectl relies on the GET form).
 - `runs/search` is POST; response is `{runs: [...], next_page_token}`.
-- `runs/get` and the registry/traces endpoints are GET with query params.
+- `runs/get` and the registry endpoints are GET with query params.
+- The V3 traces search (`/api/3.0/mlflow/traces/search`) is a POST carrying a
+  `locations` array (e.g. `{"type":"MLFLOW_EXPERIMENT","mlflow_experiment":{"experiment_id":"..."}}`),
+  not a simple `experiment_ids` query; `trace_metadata` and `tags` serialize as
+  JSON maps.
 - Timestamps (`start_time`, `end_time`, `timestamp`, `timestamp_ms`) are
   **milliseconds since epoch**.
 - `experiment_id` is a **string**, even though it looks numeric.
