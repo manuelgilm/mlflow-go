@@ -7,12 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-19
+
 ### Fixed
 
 - `Prompts.Register` now sets `mlflow.prompt.is_prompt`, `_mlflow_prompt_type`
   (`text`/`chat`) and `mlflow.prompt.text` on the version, uses the `dummy-source`
   placeholder (no run or artifact required), and rejects registering a prompt
   under an existing non-prompt model.
+
+## [0.4.0] - 2026-12-19
+
+### Changed
+
+- Restructured the changelog (added 0.2.0 and 0.3.0 sections).
 
 ## [0.3.0] - 2026-12-19
 
@@ -47,7 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Traces: `Get` (V3) and `List` (V2).
 - `mlflowtest` fake server for consumer tests.
 
-[Unreleased]: https://github.com/manuelgilm/mlflow-go/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/manuelgilm/mlflow-go/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/manuelgilm/mlflow-go/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/manuelgilm/mlflow-go/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/manuelgilm/mlflow-go/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/manuelgilm/mlflow-go/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/manuelgilm/mlflow-go/releases/tag/v0.1.0
