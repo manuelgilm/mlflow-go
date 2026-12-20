@@ -1,0 +1,48 @@
+version: "2"
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+
+linters:
+  default: none
+  enable:
+    - bodyclose     # Checks whether HTTP response body is closed
+    - errcheck      # Checks for unchecked errors
+    - gocyclo       # Computes and checks cyclomatic complexity
+    - gocritic      # Provides diagnostics and checks for code style/performance
+    - govet         # Reports suspicious constructs
+    - misspell      # Finds commonly misspelled English words in comments
+    - revive        # Fast, configurable, extensible linter for Go (replaces golint)
+    - staticcheck   # Advanced static analysis
+    - unparam       # Reports unused function parameters
+    - unused        # Checks for unused constants, variables, functions, and types
+    - errorlint     # Finds code that will cause problems with Go 1.13 error wrapping
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # Only enable if explicitly optimizing memory footprint
+    gocyclo:
+      min-complexity: 15
+    revive:
+      rules:
+        - name: exported
+          severity: warning
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+    errcheck:
+      check-type-assertions: true
+      check-blank: false
+
+formatters:
+  enable:
+    - gofmt         # Checks whether code was gofmt-ed
+    - goimports     # Checks missing/unreferenced imports
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
