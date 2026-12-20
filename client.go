@@ -14,7 +14,9 @@ import (
 
 // Client is an MLflow tracking and model registry REST client.
 type Client struct {
-	cfg transport.Config
+	cfg         transport.Config
+	Experiments *Experiments
+	Runs        *Runs
 }
 
 // New constructs an MLflow Client from the given options.
@@ -25,7 +27,7 @@ func New(opts ...Option) (*Client, error) {
 			return nil, err
 		}
 	}
-	return &Client{
+	c := &Client{
 		cfg: transport.Config{
 			BaseURL:     o.baseURL,
 			HTTPClient:  o.httpClient,
@@ -34,7 +36,10 @@ func New(opts ...Option) (*Client, error) {
 			BearerToken: o.bearerToken,
 			Headers:     o.headers,
 		},
-	}, nil
+	}
+	c.Experiments = &Experiments{c: c}
+	c.Runs = &Runs{c: c}
+	return c, nil
 }
 
 // do executes one JSON request and decodes a 2xx response into out. Non-2xx
